@@ -70,6 +70,23 @@ function App() {
     setPhase('playing')
   }
 
+  const advanceQuestion = useCallback(() => {
+    if (advanceTimeout.current) {
+      clearTimeout(advanceTimeout.current)
+      advanceTimeout.current = null
+    }
+
+    if (questionIndex + 1 >= questions.length) {
+      setPhase('complete')
+      return
+    }
+
+    setQuestionIndex((current) => current + 1)
+    setSecondsLeft(QUESTION_SECONDS)
+    setSelectedAnswer(null)
+    setHasAnswered(false)
+  }, [questionIndex, questions.length])
+
   const submitAnswer = useCallback((answer: string | null) => {
     const question = questions[questionIndex]
     if (!question || hasAnswered) return
@@ -85,18 +102,8 @@ function App() {
       setStreak(0)
     }
 
-    advanceTimeout.current = setTimeout(() => {
-      if (questionIndex + 1 >= questions.length) {
-        setPhase('complete')
-        return
-      }
-
-      setQuestionIndex((current) => current + 1)
-      setSecondsLeft(QUESTION_SECONDS)
-      setSelectedAnswer(null)
-      setHasAnswered(false)
-    }, 3000)
-  }, [hasAnswered, questionIndex, questions, streak])
+    advanceTimeout.current = setTimeout(advanceQuestion, 3000)
+  }, [advanceQuestion, hasAnswered, questionIndex, questions, streak])
 
   useEffect(() => {
     if (phase !== 'playing' || hasAnswered) return
@@ -205,6 +212,9 @@ function App() {
                 if (advanceTimeout.current) clearTimeout(advanceTimeout.current)
                 setPhase('ready')
               }}>← Back</button>
+              <button className="next-button" onClick={advanceQuestion} disabled={!hasAnswered}>
+                {questionIndex + 1 === questions.length ? 'Finish' : 'Next'} <span aria-hidden="true">→</span>
+              </button>
               <button className="quit-button" onClick={() => {
                 if (advanceTimeout.current) clearTimeout(advanceTimeout.current)
                 setPhase('complete')
